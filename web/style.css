@@ -3732,6 +3732,40 @@ html.pixel-page .explore-stage #game-feedback.game-feedback { font-size: calc(8 
 html.pixel-page .explore-stage :is(.ex-process-panel) { font-size: calc(8 * var(--u)); line-height: calc(11 * var(--u)); overflow-wrap: anywhere; }
 html.pixel-page .explore-stage #trail-thought { font-weight: 600; font-size: calc(9 * var(--u)); line-height: calc(10 * var(--u)); padding-top: calc(5 * var(--u)); }
 html.pixel-page .explore-stage #notice { font-weight: 600; }
+/* 字級下限（小視窗）：美術格 --u 小於約 1.56 時，9 格字會小於 14px → 內文、按鍵至少 14px、標籤與註記至少 12px、標題至少 15px；
+   卡片跟著放寬（至少 360px，但不超出畫面），太高時整張卡上下捲到按鈕（標題牌和邊框照舊） */
+html.pixel-page .explore-stage :is(#plan-body .chest-choice, #result:not([hidden])) {
+  width: min(calc(100% - 12 * var(--u)), max(calc(280 * var(--u)), 360px)) !important;
+  font-size: max(calc(9 * var(--u)), 14px); line-height: max(calc(14 * var(--u)), 21px);
+}
+html.pixel-page .explore-stage :is(#plan-body, #result) :is(h2, h3) { font-size: max(calc(10 * var(--u)), 15px); line-height: max(calc(12 * var(--u)), 19px); }
+html.pixel-page .explore-stage :is(#plan-body, #result) .fine-print, html.pixel-page .explore-stage #result .result-grid dt { font-size: max(calc(8 * var(--u)), 12px) !important; line-height: max(calc(12 * var(--u)), 18px); }
+html.pixel-page .explore-stage :is(#plan-body .chest-options button, #result button, #result a) { min-height: max(calc(20 * var(--u)), 30px); line-height: max(calc(12 * var(--u)), 18px); }
+/* 說明文字最後一行不要只剩兩三個字（例：「到手。」）→ 各行平均 */
+html.pixel-page .explore-stage :is(#plan-body, #result) p { text-wrap: balance; }
+/* 事件卡：暗底那層可以上下捲；卡片比畫面高時從頂端開始排（safe center），上面留標題牌伸出去的空間 */
+html.pixel-page .explore-stage #plan-body:not([hidden]) { overflow-y: auto; overscroll-behavior: contain; place-items: safe center; padding: calc(18 * var(--u)) 0 calc(6 * var(--u)); box-sizing: border-box; }
+/* 結算卡：只在小視窗（字級下限開始作用的大小）限制高度、卡片自己捲；這時標題牌收進卡內，才不會被捲動區切掉 */
+@media (max-width: 797px), (max-height: 597px) {
+  html.pixel-page .explore-stage #result:not([hidden]) { max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain; padding-top: calc(10 * var(--u)) !important; }
+  html.pixel-page .explore-stage #result h2 { margin-top: 0; }
+  /* 窄卡片放兩欄，數值會擠成兩行 → 一欄一列 */
+  html.pixel-page .explore-stage #result .result-grid { grid-template-columns: 1fr !important; }
+}
+/* 右下目標牌（恢復自主、繼續搜寶、前往出口、前往遺跡）：一樣原生黑體、稍粗，在原本的牌圖裡置中（牌圖、大小、位置不動） */
+html.pixel-page .explore-stage #behavior-controls .actions button {
+  font-family: var(--fn); font-weight: 600; letter-spacing: 0; font-synthesis: none; text-shadow: none;
+  -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto;
+  font-size: calc(10 * var(--u)); line-height: calc(10 * var(--u)); justify-content: center; align-items: center; text-align: center;
+}
+/* 佈告板：難度說明（.db-note）、夥伴能力（.db-ability）也是會變的字 → 原生黑體；能力兩行改成在卡內置中（不再靠點陣字量墨推位置） */
+html.pixel-page .explore-stage :is(.db-note, .db-ability) {
+  font-family: var(--fn); letter-spacing: 0; font-synthesis: none; text-shadow: none; -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto;
+}
+html.pixel-page .explore-stage .db-note { font-weight: 400; font-size: calc(9 * var(--u)); line-height: calc(10 * var(--u)); gap: calc(3 * var(--u)); }
+html.pixel-page .explore-stage .db-ability { font-weight: 400; font-size: calc(9 * var(--u)); line-height: calc(10 * var(--u)); gap: calc(3 * var(--u)); text-align: center; }
+html.pixel-page .explore-stage .db-ability b { font-weight: 700; padding-left: 0; }
+html.pixel-page .explore-stage .db-ability span { padding-left: 0; }
 /* ===== 美術組｜像素介面：冒險頁動態文字清楚版（訖） ===== */
 
 /* 美術組｜像素介面：棋盤上常駐的黃色預測步數牌（.route-number）在冒險頁收起來，不再蓋住星星和棋子。

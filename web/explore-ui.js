@@ -262,7 +262,7 @@
       stage.classList.remove('db-leaving', 'db-leaving-left');
     }
 
-    // 全黑 3 格 → 棋盒旋轉著從下面升到正中間（27 格）→ 停 4 格（停的這 4 格由 opening 算，翻開第 2 張剛好在第 4 格後換上）
+    // 全黑 3 格 → 棋盒旋轉著從下面升到正中間（27 格）→ 接著翻開（12-22 他：滑到就翻，不再停 4 格；翻開第 1 張只留一般的 1/12 秒，由 opening 算）
     // 美術組｜像素介面（動態）：逐格改成照時間軸（requestAnimationFrame 對準重繪；以前每格 setTimeout 會越拖越慢），
     // spinDone＝最後一張旋轉圖換成翻開第 1 張的那一刻，spinEnd 記時間
     let spinDone = Promise.resolve(), spinEnd = 0;
@@ -332,9 +332,9 @@
       if (!frames.src.endsWith(FRAMES[0])) frames.src = FRAMES[0];   // 轉完那一刻已經換上第 1 張，不再重設（以前會再停一個 1/12 秒）
       // 翻開影格都解好才翻（停在第一格等，不跳格；最多 2.5 秒）
       await framesReady;
-      // 第 2 張在「轉完＋4 格」換上（定案停 4 格）；網路慢、已經超過就下一個重繪馬上翻，不再多停
+      // 第 2 張在「轉完＋1/12 秒」換上（第 1 張跟其他張一樣只停一般的 1/12 秒，不再停 4 格）；網路慢、已經超過就下一個重繪馬上翻
       const STEP = 1000 / 12, now = performance.now();
-      const t0 = Math.max(now, (spinEnd || now) + 4 * FR) - STEP;
+      const t0 = Math.max(now, (spinEnd || now) + STEP) - STEP;
       await playFrames(frames, FRAMES, STEP, t0);
       frames.hidden = true;
       stage.classList.remove('ex-opening');
