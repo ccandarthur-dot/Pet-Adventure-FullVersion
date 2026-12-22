@@ -154,7 +154,15 @@
       try {
         if (!reduced) await boardOut(1);
         if (overlay) { parent.postMessage({ type: 'db-start', sel }, '*'); return; }   // 寵物窩那頁接著退場、換頁
-        if (first && !reduced) { await hudOut(); await introSpin(); }
+        if (first && !reduced) {
+          // 美術組｜像素介面（動態）：棋盒開始轉的同時就送出開局（以前轉完、再停 4 格才送，網路等待全落在轉完和翻開中間）；
+          // 翻開等棋盒轉完、棋盤畫好才開始（opening 裡等 spinDone）。開局失敗：轉完退回佈告板，錯誤照常顯示，不自動重送
+          await hudOut();
+          const spun = introSpin();
+          wantOpening = true;
+          if (!(await submitRun())) { await spun; await backToBoard(); }
+          return;
+        }
         wantOpening = first;
         replaying = true;
         form.requestSubmit($('start'));
@@ -254,18 +262,33 @@
       stage.classList.remove('db-leaving', 'db-leaving-left');
     }
 
-    // 全黑 3 格 → 棋盒旋轉著從下面升到正中間（27 格）→ 停 4 格
+    // 全黑 3 格 → 棋盒旋轉著從下面升到正中間（27 格）→ 停 4 格（停的這 4 格由 opening 算，翻開第 2 張剛好在第 4 格後換上）
+    // 美術組｜像素介面（動態）：逐格改成照時間軸（requestAnimationFrame 對準重繪；以前每格 setTimeout 會越拖越慢），
+    // spinDone＝最後一張旋轉圖換成翻開第 1 張的那一刻，spinEnd 記時間
+    let spinDone = Promise.resolve(), spinEnd = 0;
+    const playFrames = (img, list, step, t0, from = 1) => new Promise(res => {
+      let last = from - 1;
+      const tick = () => {
+        const k = Math.floor((performance.now() - t0) / step);
+        if (k >= list.length) { res(); return; }
+        if (k > last) { last = k; img.src = list[k]; }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     async function introSpin(skipBlack) {
+      let done; spinDone = new Promise(r => { done = r; }); spinEnd = 0;
       stage.classList.add('ex-intro', 'ex-spinning');
       if (!skipBlack) await wait(3 * FR);
       await spinReady;                                   // 美術組｜像素介面（效能）：27 張都好了才開始轉（平常黑 3 格時就好了；最多 1.5 秒）
-      spin.hidden = false;
-      for (const src of SPIN) { spin.src = src; await wait(FR); }
+      spin.src = SPIN[0]; spin.hidden = false;
+      await playFrames(spin, SPIN, FR, performance.now());
       frames.src = FRAMES[0]; frames.hidden = false;
       spin.hidden = true;
       stage.classList.remove('ex-spinning');
       stage.classList.add('ex-opening');
-      await wait(4 * FR);
+      spinEnd = performance.now();
+      done();
     }
 
     let piecesReady = Promise.resolve();
@@ -300,22 +323,23 @@
     async function opening() {
       busyAnim = true;
       const release = hold();
+      // 美術組｜像素介面（效能）：棋子和介面的圖先開始解（棋盒還在轉就開始）；
+      // 找圖要掃整個畫面（約 30ms），放到下一個工作做，不跟開局畫棋盤擠在同一格（不然棋盒轉到一半頓一下）
+      piecesReady = new Promise(r => setTimeout(() => r(decode([board, ...hudItems()], 2500)), 0));
+      await spinDone;                                    // 美術組｜像素介面（動態）：開局送得早，棋盤可能在棋盒還在轉時就畫好了 → 等轉完
       stage.classList.add('ex-opening');
       frames.hidden = false;
-      let i = 0;
-      frames.src = FRAMES[0];
-      // 美術組｜像素介面（效能）：翻開影格都解好、棋子和介面的圖也開始解，才翻（停在第一格等，不跳格；最多 2.5 秒）
-      piecesReady = decode([board, ...hudItems()], 2500);
+      if (!frames.src.endsWith(FRAMES[0])) frames.src = FRAMES[0];   // 轉完那一刻已經換上第 1 張，不再重設（以前會再停一個 1/12 秒）
+      // 翻開影格都解好才翻（停在第一格等，不跳格；最多 2.5 秒）
       await framesReady;
-      const timer = setInterval(() => {
-        i += 1;
-        if (i < FRAMES.length) { frames.src = FRAMES[i]; return; }
-        clearInterval(timer);
-        frames.hidden = true;
-        stage.classList.remove('ex-opening');
-        drop();
-        release();
-      }, 1000 / 12);
+      // 第 2 張在「轉完＋4 格」換上（定案停 4 格）；網路慢、已經超過就下一個重繪馬上翻，不再多停
+      const STEP = 1000 / 12, now = performance.now();
+      const t0 = Math.max(now, (spinEnd || now) + 4 * FR) - STEP;
+      await playFrames(frames, FRAMES, STEP, t0);
+      frames.hidden = true;
+      stage.classList.remove('ex-opening');
+      drop();
+      release();
     }
 
 
@@ -718,12 +742,45 @@
           const el = $(id);
           if (v && [...el.options].some(o => o.value === v) && el.value !== v) { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }
         }
-        await spun;
+        // 美術組｜像素介面（動態）：選好就送出開局，不等棋盒轉完（翻開由 opening 接在轉完後面）
         boardAuto = true;
         wantOpening = true;
+        starting = true;
+        try {
+          if (!(await submitRun())) { await spun; await backToBoard(); }
+        } finally { starting = false; }
+      })();
+    }
+    // 美術組｜像素介面（動態）：送出開局，等到棋盤畫出來（成功）或出現錯誤提示（失敗）。只送這一次，不重送。
+    // 失敗的判斷：送出後 #notice 變成錯誤提示（ui.js 開局失敗會 message(error, true)）；25 秒都沒結果也當失敗退回佈告板
+    function submitRun() {
+      const before = board.querySelector('.tiles:not(.ex-old-tiles)');
+      const notice = $('notice');
+      return new Promise(resolve => {
+        let settled = false, mo = null, k = 0;
+        const end = ok => { if (settled) return; settled = true; mo?.disconnect(); clearInterval(k); resolve(ok); };
+        if (notice) mo = new MutationObserver(() => { if (!notice.hidden && notice.classList.contains('error') && notice.textContent.trim()) end(false); });
+        mo?.observe(notice, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+        const t0 = Date.now();
+        k = setInterval(() => {
+          const now = board.querySelector('.tiles:not(.ex-old-tiles)');
+          if (now && now !== before) end(true);
+          else if (Date.now() - t0 > 25000) end(false);
+        }, 40);
         replaying = true;
         try { form.requestSubmit($('start')); } finally { replaying = false; }
-      })();
+      });
+    }
+    // 開局失敗：收起棋盒／翻開第 1 張，介面滑回來，佈告板從左邊滑進來（錯誤提示留著，玩家自己再按開始探索）
+    async function backToBoard() {
+      wantOpening = false;
+      spin.hidden = true; frames.hidden = true;
+      stage.classList.remove('ex-spinning', 'ex-opening');
+      boardAuto = true;
+      await hudIn();
+      if (setup && !setup.open) setup.open = true;
+      lastDep = true;
+      boardIn();
     }
     // 放棄本場後 explore.js 只把這場清掉、不會再打開出發設定（Demo 要自己點「出發設定」展開；新版沒有那顆鍵）
     // → 沒有進行中的探索、也沒有結算畫面時，自動打開，佈告板就會滑進來
