@@ -406,7 +406,8 @@
         }
         const ui = stageItems(stage, '.home-intro, .journal-sheet, .db-frame, #notice, .px-confirm, .frozen-src');
         const WITH = [['#home-status h2, .home-resources progress', '.ui-stats'], ['.home-thought, #home-status .fine-print, #home-feedback', '.home-dialog'],
-          ['.header-status .wallet', '.ui-coins'], ['.header-status .account-name + button', '.header-status .account-name']];
+          ['.header-status .wallet', '.ui-coins'], ['.header-status .account-name + button', '.header-status .account-name'],
+          ['.ui-nameplate', '.home-dialog']];   // 美術組｜像素介面：對話框名牌跟對話框同一格、同位移一起往下退
         for (const el of ui) for (const [sel, host] of WITH) if (el.matches(sel)) el.dataset.moveWith = host;
         // 方向照定案腳本：數值面板、邀請、金幣、路標往左；房間往上；對話框、白狐頭像往下；其他往右
         const DIR = [['.ui-stats, .home-invitations button, .ui-coins, .home-adventure, .home-hatch-first', 'L'], ['#home-world', 'U'], ['.home-dialog, .home-speaker, .ui-nameplate', 'D']];
@@ -1058,6 +1059,17 @@
         return;
       }
       if (performance.now() - t0 < 2000) requestAnimationFrame(take);
+    })();
+    // 美術組｜像素介面：對話框名牌要跟對話框同一個起點滑上來。
+    // 名牌是 home.js 寫進名字後才顯示（:not(:empty)），CSS 動畫從顯示那一刻才開始算 → 會比對話框晚出；
+    // 每格看一次，名牌一有動畫就把 startTime 對齊對話框的（同 2.2 秒延遲、同位移、同曲線），沒寵物時名牌不顯示就不動
+    const plate = stage.querySelector('.ui-nameplate'), dialog = stage.querySelector('.home-dialog');
+    if (plate && dialog) (function syncPlate() {
+      if (!stage.classList.contains('intro-home')) return;
+      const ref = dialog.getAnimations().find(a => a.animationName === 'px-slide-up');
+      const own = plate.getAnimations().find(a => a.animationName === 'px-slide-up');
+      if (ref && own && ref.startTime != null) { if (own.startTime !== ref.startTime) own.startTime = ref.startTime; return; }
+      if (performance.now() - t0 < 2700) requestAnimationFrame(syncPlate);
     })();
     // 最後滑進來的是探險鍵（2.3 秒開始、0.42 秒）
     setTimeout(() => { snap?.remove(); stage.classList.remove('intro-hold', 'intro-home'); }, 2800);

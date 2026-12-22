@@ -71,20 +71,24 @@
     }
     document.fonts?.ready.then(() => layoutCard());
     const F7 = '8px "BoutiqueBitmap7x7"';
-    function inkOf(text) {
-      if (!text || !document.fonts || !document.fonts.check(F7, text)) return null;
-      let k = inkMemo.get(text);
+    // 美術組｜像素介面：冒險頁會變的字改用原生繁中黑體（style.css「冒險頁動態文字清楚版」），量墨要用同一套字
+    const FN = '8px "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Heiti TC", "WenQuanYi Zen Hei", system-ui, sans-serif';
+    const NATIVE_TEXT = '#game-feedback, .ex-status, #step-count, #run-status, .ex-speed, #lantern-trail button, .ex-skill-ghost button, #run-items button.danger, .ex-process > summary, .header-status .wallet';
+    function inkOf(text, font = F7) {
+      if (!text || !document.fonts || !document.fonts.check(font, text)) return null;
+      const key = font === F7 ? text : 'n|' + text;
+      let k = inkMemo.get(key);
       if (!k) {
-        inkCtx.font = F7; const m = inkCtx.measureText(text);
+        inkCtx.font = font; const m = inkCtx.measureText(text);
         k = { l: Math.round(-m.actualBoundingBoxLeft), r: Math.round(m.width - m.actualBoundingBoxRight), w: Math.round(m.width) };
         if (inkMemo.size > 400) inkMemo.clear();
-        inkMemo.set(text, k);
+        inkMemo.set(key, k);
       }
       return k;
     }
     function inkFit(el, gap, text = el?.textContent) {
       if (!el || !text || !text.trim()) return;
-      const k = inkOf(text); if (!k) return;
+      const k = inkOf(text, el.matches(NATIVE_TEXT) ? FN : F7); if (!k) return;
       for (const [n, v] of [['--bl', String(gap - k.l)], ['--br', String(gap - k.r)]]) if (el.style.getPropertyValue(n) !== v) el.style.setProperty(n, v);
     }
     const artW = el => { const u = (window.PixelUnit?.() || parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 1); return Math.round(el.getBoundingClientRect().width / u); };
@@ -594,7 +598,7 @@
         let cw = 0, ir = 0;
         for (const ln of st.querySelectorAll('#trail-cargo > span, #mission-progress > span')) {
           if (ln.closest('[hidden]')) continue;
-          const k = inkOf(ln.textContent); if (!k) continue;
+          const k = inkOf(ln.textContent, FN); if (!k) continue;
           cw = Math.max(cw, k.w); ir = Math.max(ir, k.w - k.r);
         }
         if (cw) setVar(st, '--br', String(7 - (cw - ir)));

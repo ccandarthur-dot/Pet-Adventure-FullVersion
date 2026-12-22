@@ -1772,7 +1772,8 @@ body.account-locked > main.menu-stage { display: block; }
 .intro-home :is(.nav, .home-care, .ui-journal, .ui-sound, .header-status .account-name, .header-status .account-name + button) {
   animation: px-slide-right .42s cubic-bezier(.34,1.4,.64,1) both; animation-delay: var(--d, 2s);
 }
-.intro-home :is(.home-dialog, .home-speaker, #home-feedback, #home-status .home-thought, #home-status .fine-print) {
+/* 美術組｜像素介面：對話框左上的名牌（.ui-nameplate）也在這組，跟對話框同一時間、同位移、同曲線滑上來（pixel-ui.js 再把起點對齊對話框） */
+.intro-home :is(.home-dialog, .ui-nameplate, .home-speaker, #home-feedback, #home-status .home-thought, #home-status .fine-print) {
   animation: px-slide-up .42s cubic-bezier(.34,1.4,.64,1) both; animation-delay: var(--d, 2.2s);
 }
 .intro-home :is(.ui-stats, #home-status h2, .home-resources progress, .nav, .home-care) { --d: 2s; }
@@ -3680,3 +3681,59 @@ html.vt-hold::view-transition-group(root) { animation: vt-hold 3s step-end; }
 html.vt-hold::view-transition-old(root) { opacity: 1; }
 html.vt-hold::view-transition-new(root) { opacity: 0; }
 @keyframes vt-hold { to { opacity: 1; } }
+
+/* ===== 美術組｜像素介面：冒險頁動態文字清楚版（起） =====
+   玩家截圖：螢火遺跡事件卡的 7×7 點陣字在非整數倍畫面上被縮放糊成一塊。
+   → 外框、配色、圖都不動；會變的中文改用系統原生繁中黑體（向量字，任何倍率都清楚），
+     不用點陣字放大、不用假粗、不加陰影；事件卡、選項、結算表可以撐寬撐高，長字換行不裁切。
+   點陣字（像素標題、按鍵圖上的固定字、寵物名牌）照舊。 */
+html.pixel-page .explore-stage {
+  --fn: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Noto Sans CJK TC", "Heiti TC", "WenQuanYi Zen Hei", system-ui, sans-serif;
+}
+html.pixel-page .explore-stage :is(#plan-body .chest-choice, #result, #game-feedback, .ex-status, #trail-thought, #step-count, #run-status, .ex-speed,
+  #lantern-trail button, .ex-skill-ghost button, #run-items button.danger, .ex-process, .header-status .wallet, #notice) {
+  font-family: var(--fn); font-weight: 400; letter-spacing: 0; text-shadow: none; font-synthesis: none;
+  -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; font-smooth: auto;
+}
+/* 事件卡（螢火遺跡、送達出口）、結算卡：放寬到 280 格，字 9 格、行高 14 格，內容多就往下長 */
+html.pixel-page .explore-stage :is(#plan-body .chest-choice, #result:not([hidden])) {
+  width: calc(280 * var(--u)) !important; max-width: calc(480 * var(--u)); max-height: calc(360 * var(--u)); overflow: visible;
+  padding: calc(8 * var(--u)) calc(12 * var(--u)) calc(10 * var(--u)); gap: calc(6 * var(--u));
+  font-size: calc(9 * var(--u)); line-height: calc(14 * var(--u)); color: #2e1c18; overflow-wrap: anywhere;
+}
+/* 結算卡原本用 translate(-50%,-50%) 置中，會落在半個螢幕點上把字抹糊 → 改用 inset＋margin:auto 置中 */
+html.pixel-page .explore-stage #result:not([hidden]) {
+  left: 0; top: 0; right: 0; bottom: 0; margin: auto !important; height: fit-content; transform: none;
+  padding-top: calc(14 * var(--u)) !important;
+}
+html.pixel-page .explore-stage :is(#plan-body, #result) :is(h2, h3) {
+  height: auto; min-height: calc(18 * var(--u)); max-width: 100%; white-space: normal; text-align: center;
+  padding: calc(1 * var(--u)) calc(8 * var(--u)) 0;
+  font-family: var(--fn); font-weight: 700; font-size: calc(10 * var(--u)); line-height: calc(12 * var(--u)); letter-spacing: 0; font-synthesis: none;
+}
+html.pixel-page .explore-stage :is(#plan-body, #result) p { margin: 0; white-space: normal; }
+html.pixel-page .explore-stage :is(#plan-body, #result) .fine-print { font-size: calc(8 * var(--u)); line-height: calc(12 * var(--u)); }
+html.pixel-page .explore-stage :is(#plan-body .chest-options, #result .result-actions) { gap: calc(6 * var(--u)); }
+html.pixel-page .explore-stage :is(#plan-body .chest-options button, #result button, #result a) {
+  height: auto; min-height: calc(20 * var(--u)); max-width: 100%; padding: calc(1 * var(--u)) calc(6 * var(--u)) 0;
+  justify-content: center; text-align: center; white-space: normal;
+  font: inherit; line-height: calc(12 * var(--u)); letter-spacing: 0;
+}
+html.pixel-page .explore-stage :is(#plan-body .chest-options button, #result button, #result a):not(:disabled):active { padding-top: calc(2 * var(--u)); padding-bottom: 0; }
+html.pixel-page .explore-stage :is(#plan-body .chest-options button.button, #result button.button) { font-weight: 600; }
+/* 結算表：兩欄，數值可以換行；最後一列（取得道具）跨兩欄 */
+html.pixel-page .explore-stage #result .result-grid { gap: calc(3 * var(--u)) calc(10 * var(--u)) !important; }
+html.pixel-page .explore-stage #result .result-grid div { align-items: baseline; min-width: 0; }
+html.pixel-page .explore-stage #result .result-grid div:last-child { grid-column: 1 / -1; }
+html.pixel-page .explore-stage #result .result-grid dt { flex: 0 0 auto; font-size: calc(8 * var(--u)) !important; }
+html.pixel-page .explore-stage #result .result-grid dd { min-width: 0; text-align: right; }
+/* 事件紙條、狀況牌、過程清單、想法紙條、提示條：一樣原生黑體，框、位置不動 */
+html.pixel-page .explore-stage #game-feedback.game-feedback { font-size: calc(8 * var(--u)); line-height: calc(8 * var(--u)); }
+html.pixel-page .explore-stage :is(.ex-process-panel) { font-size: calc(8 * var(--u)); line-height: calc(11 * var(--u)); overflow-wrap: anywhere; }
+html.pixel-page .explore-stage #trail-thought { font-weight: 600; font-size: calc(9 * var(--u)); line-height: calc(10 * var(--u)); padding-top: calc(5 * var(--u)); }
+html.pixel-page .explore-stage #notice { font-weight: 600; }
+/* ===== 美術組｜像素介面：冒險頁動態文字清楚版（訖） ===== */
+
+/* 美術組｜像素介面：棋盤上常駐的黃色預測步數牌（.route-number）在冒險頁收起來，不再蓋住星星和棋子。
+   只藏數字牌：路線底色和框線（.route-cell::after）、手動指路、鍵盤操作、格子 aria-label「預計第 N 步」都照舊。 */
+html.pixel-page .explore-stage .tile .route-number { display: none !important; }
